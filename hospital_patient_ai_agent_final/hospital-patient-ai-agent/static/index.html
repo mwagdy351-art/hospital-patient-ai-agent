@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مساعد تقارير المرضى الذكي | Hospital AI Agent</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --user-bg: #0369a1;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; }
+    button.btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button.btn-outline:hover { background: rgba(56, 189, 248, 0.12); }
+    .container {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      flex: 1;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+    }
+    aside h3 { margin-top: 0; font-size: 0.95rem; color: var(--accent); }
+    .upload-box {
+      background: var(--bg);
+      border: 1.5px dashed var(--accent);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .upload-btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      width: 100%;
+    }
+    .upload-btn:hover { opacity: 0.92; }
+    .upload-hint { font-size: 0.76rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+    #upload-status { font-size: 0.8rem; margin-top: 8px; }
+    .source-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+    }
+    .quick-btn {
+      display: block;
+      width: 100%;
+      text-align: right;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+    }
+    .quick-btn:hover { border-color: var(--accent); }
+    main { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    #chat-box {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+    }
+    .msg.user { align-self: flex-start; background: var(--user-bg); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-end; background: var(--panel); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .tools-badge {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--accent);
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button.send-btn {
+      background: var(--accent-dark);
+      color: #fff;
+      border: none;
+      padding: 0 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 740px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px;
+    }
+    .modal h2 { margin-top: 0; color: var(--accent); }
+    .arch-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin: 10px 0; font-size: 0.9rem; line-height: 1.7;
+    }
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>مساعد تقارير المرضى الذكي (Hospital AI Agent)</h1>
+      <p>LangChain + Prompt Engineering + Embeddings + Qdrant Vector DB + RAG + LangGraph + MCP</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" onclick="toggleModal(true)">عرض الـ Architecture</button>
+      <button class="btn-outline" onclick="resetSession()">محادثة جديدة</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <aside>
+      <div class="upload-box">
+        <input type="file" id="file-input" accept=".pdf,.txt,.md" style="display:none" onchange="uploadPDF(this)" />
+        <button class="upload-btn" onclick="document.getElementById('file-input').click()">+ رفع ملف PDF للمرضى</button>
+        <div class="upload-hint">ارفع ملف <b>PDF</b> فيه تقارير المرضى (الحالة، التاريخ المرضي، الدكاترة، الممرضين، الدخول والخروج) وهيتسجل تلقائياً في <b>Qdrant Vector DB</b>.</div>
+        <div id="upload-status"></div>
+      </div>
+
+      <h3>الملفات المخزنة في Vector DB</h3>
+      <div id="sources-list">جاري التحميل...</div>
+
+      <h3 style="margin-top:16px;">أمثلة سريعة للتجربة</h3>
+      <button class="quick-btn" onclick="sendQuick('إيه الحالة الصحية والتاريخ المرضي للمريض محمود حسن علي؟')">تقرير المريض محمود حسن</button>
+      <button class="quick-btn" onclick="sendQuick('مين الدكاترة والممرضين اللي اتعاملوا معاه ودخل وخرج امتى؟')">الأطباء والممرضين وتواريخ الدخول (Memory)</button>
+      <button class="quick-btn" onclick="sendQuick('فاطمة السيد خرجت من المستشفى ولا لسه؟')">حالة الخروج للمريضة فاطمة</button>
+      <button class="quick-btn" onclick="sendQuick('هل في أسرّة فاضية في قسم القلب ومين الدكتور المناوب؟')">حالة الأسرّة الآن (MCP Live)</button>
+    </aside>
+
+    <main>
+      <div id="chat-box">
+        <div class="msg bot">أهلاً بك في المساعد الذكي لتقارير المرضى!
+ارفع ملف PDF بتاع المستشفى من الزرار اللي على اليمين، أو اسألني مباشرة عن حالة أي مريض، تاريخه المرضي، الأطباء والممرضين، وتواريخ الدخول والخروج.</div>
+      </div>
+      <form id="chat-form">
+        <input type="text" id="msg-input" placeholder="اسأل عن مريض (مثلاً: إيه التاريخ المرضي لمحمود حسن؟)..." required />
+        <button type="submit" class="send-btn" id="send-btn">إرسال</button>
+      </form>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="arch-modal" onclick="if(event.target===this)toggleModal(false)">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2>معمارية النظام (Hospital AI Agent Architecture)</h2>
+        <button class="btn-outline" onclick="toggleModal(false)">إغلاق</button>
+      </div>
+      <div class="arch-box">
+        <strong>1. LangChain:</strong> توحيد التعامل مع الموديل (`ChatGoogleGenerativeAI`)، قوالب الأوامر (`ChatPromptTemplate`)، وتعريف الأدوات (`@tool`).<br/>
+        <strong>2. Prompt Engineering:</strong> توجيه دقيق يحدد شخصية الـ Agent وقواعد التفكير المنطقي (Chain of Thought) ومنع التأليف.<br/>
+        <strong>3. Embedding &amp; Chunking:</strong> استخراج النص من ملفات <strong>PDF</strong> وتقطيعه مع <code>chunk_overlap</code> وتحويله لمتجهات عبر <code>GoogleGenerativeAIEmbeddings</code>.<br/>
+        <strong>4. Vector Database (Qdrant):</strong> تخزين المتجهات والبحث بالمعنى (Semantic Search + Scoring).<br/>
+        <strong>5. RAG:</strong> استرجاع أدق المقاطع من Vector DB وإرسالها للـ LLM كسياق موثوق.<br/>
+        <strong>6. LangGraph &amp; Memory:</strong> إدارة مسار العمل (Nodes &amp; Loops) وحفظ سياق المحادثة (`MemorySaver`).<br/>
+        <strong>7. MCP (<code>src/mcp_server.py</code>):</strong> أدوات حية للاستعلام عن الأسرّة المتاحة والأطباء المناوبين.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = "hosp-" + Math.random().toString(36).slice(2, 9);
+    const chatBox = document.getElementById("chat-box");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    async function loadSources() {
+      try {
+        const res = await fetch("/api/sources");
+        const data = await res.json();
+        const container = document.getElementById("sources-list");
+        if (!data.sources.length) {
+          container.innerHTML = '<div class="source-item">لا توجد ملفات بعد</div>';
+          return;
+        }
+        container.innerHTML =
+          data.sources.map(s => `<div class="source-item">📄 ${s}</div>`).join("") +
+          `<div style="font-size:0.76rem;color:#94a3b8;margin-top:4px;">إجمالي المقاطع في Qdrant: ${data.total_chunks}</div>`;
+      } catch {
+        document.getElementById("sources-list").textContent = "تعذر تحميل القائمة";
+      }
+    }
+
+    async function uploadPDF(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("upload-status");
+      statusEl.style.color = "#38bdf8";
+      statusEl.textContent = "جاري استخراج النص وتحويله لـ Vectors في Qdrant...";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.style.color = "#f87171";
+          statusEl.textContent = data.detail || "فشل الرفع";
+        } else {
+          statusEl.style.color = "#22c55e";
+          statusEl.textContent = "تم التخزين في Vector DB!";
+          appendMsg(data.message, "bot");
+          loadSources();
+        }
+      } catch {
+        statusEl.style.color = "#f87171";
+        statusEl.textContent = "تعذر الاتصال بالسيرفر";
+      } finally {
+        input.value = "";
+      }
+    }
+
+    function appendMsg(text, role, tools = []) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      if (role === "bot" && tools.length > 0) {
+        const badge = document.createElement("div");
+        badge.className = "tools-badge";
+        badge.textContent = "الأدوات المستخدمة: " + tools.join(" • ");
+        div.appendChild(badge);
+      }
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(text) {
+      appendMsg(text, "user");
+      msgInput.value = "";
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, session_id: sessionId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendMsg("خطأ: " + (data.detail || "حدث خطأ غير متوقع"), "bot");
+        } else {
+          appendMsg(data.reply, "bot", data.tools_used || []);
+        }
+      } catch {
+        appendMsg("تعذر الاتصال بالسيرفر.", "bot");
+      } finally {
+        sendBtn.disabled = false;
+        msgInput.focus();
+      }
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (text) sendMessage(text);
+    });
+
+    function sendQuick(text) { sendMessage(text); }
+    function toggleModal(open) {
+      document.getElementById("arch-modal").classList.toggle("open", open);
+    }
+    function resetSession() {
+      sessionId = "hosp-" + Math.random().toString(36).slice(2, 9);
+      chatBox.innerHTML = '<div class="msg bot">تم بدء محادثة جديدة. اسأل عن أي مريض أو ارفع ملف PDF جديد.</div>';
+    }
+
+    loadSources();
+  </script>
+</body>
+</html>
